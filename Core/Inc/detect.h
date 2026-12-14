@@ -32,5 +32,5 @@ bool detect_feed(uint16_t bearing,uint16_t distance,uint32_t time_ms);
 
 uint8_t detect_result (detection_t detection_array[], uint8_t max_slots);
 
-void detect_sweep_end(void);
+bool detect_sweep_end(void);
 #endif

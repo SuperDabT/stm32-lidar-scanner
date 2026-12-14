@@ -241,22 +241,18 @@ tfluna_init();
         }
         #endif
         if(reversed){
-          detect_sweep_end();
-          detection_t detections[MAX_OBJECTS];
-          uint8_t sus_objects;
-
-          sus_objects=detect_result(detections, MAX_OBJECTS);
-
-          for(uint8_t i=0;i<sus_objects;i++){
-            printf("DET,%d,%d,%u\r\n",
-            (int)detections[i].bearing,
-            detections[i].distance,
-            detections[i].width);
+          if (detect_sweep_end()){
+          detection_t newest=detect_latest();
+          if(newest.found){
+            printf("DET,%d,%d,%u\r\n", (int)newest.bearing, newest.distance, newest.width);
           }
+        }
+          detection_t detections[MAX_OBJECTS];
+          detect_result(detections, MAX_OBJECTS); 
         }
     }
   }
-	}
+    }
 
 
             

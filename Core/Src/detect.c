@@ -175,7 +175,7 @@ bool detect_feed(uint16_t bearing, uint16_t distance,uint32_t time_ms) {
 }
 
 /* Called by main.c when the head turns around at either end. */
-void detect_sweep_end(void) {
+bool detect_sweep_end(void) {
   if (calibrating) {
     /* One more column filled. After the last one, squash each angle's
        three readings into one number and switch to watching. */
@@ -187,7 +187,7 @@ void detect_sweep_end(void) {
       calibrating = false;
     }
   }
-  close_run();
+  return close_run();
 }
 
 uint8_t detect_result(detection_t detection_array[], uint8_t max_slots){
