@@ -46,9 +46,7 @@ static bool     calibrating   = true;                   /* start by learning the
    where it started, where it ended, the closest point, and how long.   */
 
 static uint16_t first_bearing;
-static uint16_t first_dist;
 static uint16_t last_bearing;
-static uint16_t last_dist;
 static uint16_t min_dist;            /* closest point: ignores the half-on-the-wall edges */
 static uint8_t  readings_count = 0;  /* 0 means no run is going */
 static uint32_t first_time;
@@ -100,16 +98,12 @@ static bool close_run(void) {
   if (readings_count >= MIN_RUN_LENGTH) {       /* real, not a glitch */
     if (object_count < MAX_OBJECTS) { 
       
-      to_xy_t first_point=convert_xy(first_bearing,first_dist);
-      to_xy_t last_point=convert_xy(last_bearing,last_dist);        
       
-      float dx=last_point.x-first_point.x;
-      float dy=last_point.y-first_point.y;
 
       /* room on the shelf */
       objects[object_count].found    = true;
       objects[object_count].distance = min_dist;
-      objects[object_count].width    = (uint16_t)sqrtf((dx*dx)+(dy*dy));      
+      objects[object_count].width    = (uint16_t)(min_dist*readings_count*(float)(PAN_STEP_DEG*M_PI/180));  /* n × min_dist × step: edge distances are half-wall, so skip them */    
       objects[object_count].bearing  = (last_bearing + first_bearing) / 2.0f; /* middle */
       objects[object_count].time_stamp_ms=first_time + (last_time-first_time)/2;
       object_count++;
@@ -161,12 +155,10 @@ bool detect_feed(uint16_t bearing, uint16_t distance,uint32_t time_ms) {
       /* Close: the run grows. */
       if (readings_count == 0) {                /* first reading of a new run */
         first_bearing = bearing;
-        first_dist    = distance;
         min_dist      = distance;
         first_time    =time_ms;
       }
       last_bearing = bearing;                   /* always the most recent */
-      last_dist    = distance;
       last_time    =time_ms;
       if (distance < min_dist) {
         min_dist = distance;                    /* keep the closest */
