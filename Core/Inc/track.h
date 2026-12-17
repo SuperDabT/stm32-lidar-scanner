@@ -26,6 +26,8 @@ uint8_t look_history;
 
 uint32_t seen_at_ms;
 
+uint8_t look_count;
+
 }track_t;
 
 track_t track_update(detection_t detection_array[],uint8_t sus_objects);
