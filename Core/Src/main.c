@@ -23,7 +23,6 @@
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
-
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdint.h>
@@ -32,6 +31,7 @@
 #include "servo.h"
 #include "tfluna.h"
 #include "detect.h"
+#include "track.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -134,6 +134,8 @@ tfluna_init();
     #endif
 
     bool reversed = false;
+
+    
 
 
     /* 50 ms is measured, not chosen. A servo commanded to a new angle is
@@ -248,7 +250,11 @@ tfluna_init();
           }
         }
           detection_t detections[MAX_OBJECTS];
-          detect_result(detections, MAX_OBJECTS); 
+          uint8_t n_detections=detect_result(detections, MAX_OBJECTS); 
+
+          track_t track= track_update(detections,n_detections);
+
+         printf("TRK,%d,%d,%d\r\n",(int)track.target_state,(int)track.position.x,(int)track.position.y);
         }
     }
   }
