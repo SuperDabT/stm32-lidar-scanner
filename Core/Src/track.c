@@ -11,6 +11,7 @@
 #define PERSON_MAX_WIDTH_CM 80
 #define CONFIRM_GATE_CM 115
 #define CONFIRM_MIN_MOVE_CM 25
+#define TRACK_MAX_MISSES 3
 
 #define HISTORY_MASK 0x0F  /* keep the 4 newest looks (bits 0-3) */
 
@@ -20,6 +21,7 @@
 static track_t target;
 
 static to_xy_t rejected_spot;
+
 
 
 static void push_look(bool seen){
@@ -113,6 +115,7 @@ track_t track_update(detection_t detection_array[],uint8_t sus_objects){
 
         target.seen_at_ms=detection_array[best_index].time_stamp_ms;
 
+        
         push_look(true);
         
 
@@ -130,6 +133,7 @@ track_t track_update(detection_t detection_array[],uint8_t sus_objects){
 
     if(count_hits()>=3&&(dist_xy(target.position,target.first_seen))>=CONFIRM_MIN_MOVE_CM){
         target.target_state=STATE_TRACKING;
+        target.miss_count=0;
     }
     else if(count_hits()>=3){
         target.target_state=STATE_SURVEY;
@@ -144,6 +148,51 @@ track_t track_update(detection_t detection_array[],uint8_t sus_objects){
 
     break;
     }
+    case STATE_TRACKING:
+    {
+    to_xy_t point;
+    int8_t best_index=-1;
+    float best_dist=FLT_MAX;
+        for(uint8_t i=0;i<sus_objects;i++){
+    if(detection_array[i].width>=PERSON_MIN_WIDTH_CM && detection_array[i].width<=PERSON_MAX_WIDTH_CM){
+    float dist=0;
+    float dt;
+    to_xy_t predicted;
+    point=convert_xy(detection_array[i].bearing, detection_array[i].distance);
+
+    dt=(detection_array[i].time_stamp_ms-target.seen_at_ms)/1000.0f;
+
+    predicted.x=target.position.x+target.vx*dt;
+    predicted.y=target.position.y+target.vy*dt;
+    
+
+    dist=dist_xy(point, predicted);
+        if(dist<best_dist){
+            best_dist=dist;
+            best_index=i;
+        }
     }
+    }
+    if(best_index!=-1 && best_dist<=CONFIRM_GATE_CM){
+        point=convert_xy(detection_array[best_index].bearing, detection_array[best_index].distance);
+           
+        target.vx=(point.x-target.position.x)/((detection_array[best_index].time_stamp_ms-target.seen_at_ms)/1000.0f);
+        target.vy=(point.y-target.position.y)/((detection_array[best_index].time_stamp_ms-target.seen_at_ms)/1000.0f);
+
+        target.position.x=point.x;
+        target.position.y=point.y;
+
+        target.seen_at_ms=detection_array[best_index].time_stamp_ms;
+        target.miss_count=0;
+    }
+    else{
+        target.miss_count++;
+        if(target.miss_count>=TRACK_MAX_MISSES){
+            target.target_state=STATE_SURVEY;
+        }
+    }
+    break; 
+    }
+}
     return target;
 }
