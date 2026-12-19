@@ -12,6 +12,8 @@
 #define CONFIRM_GATE_CM 115
 #define CONFIRM_MIN_MOVE_CM 25
 #define TRACK_MAX_MISSES 3
+#define TRACK_GATE_BASE_CM 40
+#define TRACK_GATE_GROWTH_CM_S 25
 
 #define HISTORY_MASK 0x0F  /* keep the 4 newest looks (bits 0-3) */
 
@@ -166,14 +168,20 @@ track_t track_update(detection_t detection_array[],uint8_t sus_objects){
     predicted.y=target.position.y+target.vy*dt;
     
 
-    dist=dist_xy(point, predicted);
+    dist=fminf(dist_xy(point,predicted),dist_xy(point,target.position));
         if(dist<best_dist){
             best_dist=dist;
             best_index=i;
         }
     }
     }
-    if(best_index!=-1 && best_dist<=CONFIRM_GATE_CM){
+    float dt=0;
+    float gate=0;
+    if(best_index!=-1){
+        dt=(detection_array[best_index].time_stamp_ms-target.seen_at_ms)/1000.0f;
+        gate=TRACK_GATE_BASE_CM+TRACK_GATE_GROWTH_CM_S*dt;
+    }
+    if(best_index!=-1 && best_dist<=gate){
         point=convert_xy(detection_array[best_index].bearing, detection_array[best_index].distance);
            
         target.vx=(point.x-target.position.x)/((detection_array[best_index].time_stamp_ms-target.seen_at_ms)/1000.0f);
