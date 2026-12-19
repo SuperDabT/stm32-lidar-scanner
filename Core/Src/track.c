@@ -75,6 +75,7 @@ track_t track_update(detection_t detection_array[],uint8_t sus_objects){
 
                 target.look_history=0;
                 target.look_count=0;
+                target.max_disp=0;
 
                 target.target_state=STATE_CONFIRMING;
 
@@ -90,7 +91,7 @@ track_t track_update(detection_t detection_array[],uint8_t sus_objects){
     to_xy_t point;
     int8_t best_index=-1;
     float best_dist=FLT_MAX;
-
+    
     for(uint8_t i=0;i<sus_objects;i++){
     if(detection_array[i].width>=PERSON_MIN_WIDTH_CM && detection_array[i].width<=PERSON_MAX_WIDTH_CM){
         float dist=0;
@@ -115,6 +116,10 @@ track_t track_update(detection_t detection_array[],uint8_t sus_objects){
         target.position.x=point.x;
         target.position.y=point.y;
 
+        if((dist_xy(point, target.first_seen))>target.max_disp){
+            target.max_disp=dist_xy(point,target.first_seen);
+        }
+
         target.seen_at_ms=detection_array[best_index].time_stamp_ms;
 
         
@@ -133,7 +138,7 @@ track_t track_update(detection_t detection_array[],uint8_t sus_objects){
    
 
 
-    if(count_hits()>=3&&(dist_xy(target.position,target.first_seen))>=CONFIRM_MIN_MOVE_CM){
+    if(count_hits()>=3&&target.max_disp>=CONFIRM_MIN_MOVE_CM){
         target.target_state=STATE_TRACKING;
         target.miss_count=0;
     }
@@ -155,6 +160,8 @@ track_t track_update(detection_t detection_array[],uint8_t sus_objects){
     to_xy_t point;
     int8_t best_index=-1;
     float best_dist=FLT_MAX;
+
+
         for(uint8_t i=0;i<sus_objects;i++){
     if(detection_array[i].width>=PERSON_MIN_WIDTH_CM && detection_array[i].width<=PERSON_MAX_WIDTH_CM){
     float dist=0;
