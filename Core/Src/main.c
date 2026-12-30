@@ -25,6 +25,7 @@
 #include "gpio.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdbool.h>
@@ -46,7 +47,7 @@
 #define TEMP_CLEAR_C       55.0f   // Resume scanning at or below this
 #define WARN_INTERVAL_MS   1000    // How often to print the halt warning
 #define SCAN_TILT 0   /* 1 = tilt raster on, 0 = level-only scanning */
-
+#define WINDOW_HALF_DEG 15.0f   // Window size for object detection
 
 /* USER CODE END PD */
 
@@ -124,6 +125,8 @@ tfluna_init();
     
     static bool halted=false;
     static float    pan_angle     = 0.0f;
+    static float    sweep_min=0.0f;
+    static float    sweep_max=PAN_MAX;
     static float    pan_step      = PAN_STEP_DEG;
     static uint32_t pan_last_move = 0;
     static uint32_t warn_last=0;
@@ -213,12 +216,12 @@ tfluna_init();
 
         /* Limit test after the command, so the angle written is always the
            limit itself and never one step past it. */
-        if (pan_angle >= PAN_MAX) {
-            pan_step = -pan_step;
+        if (pan_angle >= sweep_max && pan_step>0) {
+            pan_step = -PAN_STEP_DEG;
             reversed = true;
         }
-        if (pan_angle <= PAN_MIN) {
-            pan_step = -pan_step;
+        if (pan_angle <= sweep_min && pan_step<0) {
+            pan_step = PAN_STEP_DEG;
             reversed = true;
         }
 
@@ -254,11 +257,25 @@ tfluna_init();
 
           track_t track= track_update(detections,n_detections);
 
-         printf("TRK,%d,%d,%d\r\n",(int)track.target_state,(int)track.position.x,(int)track.position.y);
+          float target_bearing=(atan2f(track.position.y, track.position.x)*180.0f/(float)M_PI);
+
+          if(track.target_state!=STATE_SURVEY){
+            sweep_min=fmaxf((target_bearing-WINDOW_HALF_DEG),PAN_MIN);
+            sweep_max=fminf((target_bearing+WINDOW_HALF_DEG),PAN_MAX);
+          }
+          else{
+            sweep_min=0.0f;
+            sweep_max=PAN_MAX;
+          }
+        
+          
+
+         printf("TRK,%d,%d,%d,%d\r\n",(int)track.target_state,(int)track.position.x,(int)track.position.y,(int)target_bearing);
+          }
         }
     }
   }
-    }
+    
 
 
             
