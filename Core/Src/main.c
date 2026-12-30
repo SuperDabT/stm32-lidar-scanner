@@ -128,7 +128,7 @@ tfluna_init();
     static uint32_t pan_last_move = 0;
     static uint32_t warn_last=0;
 
-    static float tilt_angle = TILT_LEVEL;
+    static float tilt_angle = TILT_LEVEL-TILT_AIM;
     #if SCAN_TILT
     static float tilt_step  = TILT_STEP_DEG;
     #endif

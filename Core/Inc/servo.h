@@ -17,6 +17,7 @@
 #define TILT_STEP_DEG -3.0f
 #define TILT_MAX  125.0f   /* 14 deg below level — steeper and the beam hits floor inside 3m. */
 #define TILT_LEVEL 111.0f  /* Measured, not assumed. Lower points up, higher down. */
+#define TILT_AIM 10.0f
 
 #define SCAN_TILT_MIN 89.0f  /* Raster bounds. 116 is 5 deg below level: the */
 #define SCAN_TILT_MAX 116.0f /* beam meets the floor ~8.5 m out (74.7 cm / tan 5 deg). */

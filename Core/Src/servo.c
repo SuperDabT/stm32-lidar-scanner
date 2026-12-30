@@ -7,7 +7,7 @@ void servo_init(void){
   HAL_TIM_PWM_Start(&htim2,TIM_CHANNEL_2);
   HAL_TIM_PWM_Start(&htim2,TIM_CHANNEL_1);
   servo_write(0.0f,'p' );
-  servo_write(TILT_LEVEL,'t' );  
+  servo_write(TILT_LEVEL-TILT_AIM,'t' );  
   HAL_Delay(500);  /* let both axes reach home before scanning */
  
 
