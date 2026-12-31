@@ -124,6 +124,7 @@ tfluna_init();
        steps the scan. */
     
     static bool halted=false;
+    static bool surveying=true;
     static float    pan_angle     = 0.0f;
     static float    sweep_min=0.0f;
     static float    sweep_max=PAN_MAX;
@@ -137,6 +138,7 @@ tfluna_init();
     #endif
 
     bool reversed = false;
+    bool spotted=false;
 
     
 
@@ -208,6 +210,9 @@ tfluna_init();
             if (newest_detection.found) {
               printf("DET,%d,%d,%u\r\n", (int)newest_detection.bearing,
                      newest_detection.distance, newest_detection.width);
+              if(surveying){
+                spotted=true;
+              }
             }
           }
         }
@@ -245,7 +250,7 @@ tfluna_init();
           }
         }
         #endif
-        if(reversed){
+        if(reversed||spotted){
           if (detect_sweep_end()){
           detection_t newest=detect_latest();
           if(newest.found){
@@ -256,6 +261,9 @@ tfluna_init();
           uint8_t n_detections=detect_result(detections, MAX_OBJECTS); 
 
           track_t track= track_update(detections,n_detections);
+          
+          surveying=(track.target_state==STATE_SURVEY);
+          
 
           float target_bearing=(atan2f(track.position.y, track.position.x)*180.0f/(float)M_PI);
 
@@ -264,6 +272,9 @@ tfluna_init();
           if(track.target_state!=STATE_SURVEY){
             sweep_min=fmaxf((target_bearing-half_window),PAN_MIN);
             sweep_max=fminf((target_bearing+half_window),PAN_MAX);
+          if(spotted&&(!reversed)){
+            pan_step=-pan_step;
+          }
           }
           else{
             sweep_min=0.0f;

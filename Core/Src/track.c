@@ -127,12 +127,15 @@ track_t track_update(detection_t detection_array[],uint8_t sus_objects){
 
         
         push_look(true);
+        target.miss_count=0;
+        
         
 
 
     }
     else {
         push_look(false);
+        target.miss_count++;
     }
 
     if(target.look_count<4){
