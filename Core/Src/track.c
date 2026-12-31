@@ -78,6 +78,7 @@ track_t track_update(detection_t detection_array[],uint8_t sus_objects){
                 target.look_history=0;
                 target.look_count=0;
                 target.max_disp=0;
+                target.miss_count=0;
 
                 target.target_state=STATE_CONFIRMING;
 

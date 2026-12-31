@@ -259,9 +259,11 @@ tfluna_init();
 
           float target_bearing=(atan2f(track.position.y, track.position.x)*180.0f/(float)M_PI);
 
+          float half_window=(track.miss_count+1)*WINDOW_HALF_DEG;
+
           if(track.target_state!=STATE_SURVEY){
-            sweep_min=fmaxf((target_bearing-WINDOW_HALF_DEG),PAN_MIN);
-            sweep_max=fminf((target_bearing+WINDOW_HALF_DEG),PAN_MAX);
+            sweep_min=fmaxf((target_bearing-half_window),PAN_MIN);
+            sweep_max=fminf((target_bearing+half_window),PAN_MAX);
           }
           else{
             sweep_min=0.0f;
