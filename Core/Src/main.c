@@ -124,7 +124,6 @@ tfluna_init();
        steps the scan. */
     
     static bool halted=false;
-    static bool surveying=true;
     static float    pan_angle     = 0.0f;
     static float    sweep_min=0.0f;
     static float    sweep_max=PAN_MAX;
@@ -210,9 +209,9 @@ tfluna_init();
             if (newest_detection.found) {
               printf("DET,%d,%d,%u\r\n", (int)newest_detection.bearing,
                      newest_detection.distance, newest_detection.width);
-              if(surveying){
-                spotted=true;
-              }
+              
+              spotted=true;
+              
             }
           }
         }
@@ -262,7 +261,7 @@ tfluna_init();
 
           track_t track= track_update(detections,n_detections);
           
-          surveying=(track.target_state==STATE_SURVEY);
+          
           
 
           float target_bearing=(atan2f(track.position.y, track.position.x)*180.0f/(float)M_PI);
