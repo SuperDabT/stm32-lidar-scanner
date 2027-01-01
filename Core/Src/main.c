@@ -266,11 +266,21 @@ tfluna_init();
 
           float target_bearing=(atan2f(track.position.y, track.position.x)*180.0f/(float)M_PI);
 
+          float dt = (HAL_GetTick()-track.seen_at_ms)/1000.0f;
+
+          float prediction_x=track.position.x+(track.vx*dt);
+          float prediction_y=track.position.y+(track.vy*dt);
+
+          float predicted_bearing=(atan2f(prediction_y, prediction_x)*180.0f/(float)M_PI);
+
+          float low_bearing=fminf(target_bearing,predicted_bearing);
+          float high_bearing=fmaxf(target_bearing,predicted_bearing);
+
           float half_window=(track.miss_count+1)*WINDOW_HALF_DEG;
 
           if(track.target_state!=STATE_SURVEY){
-            sweep_min=fmaxf((target_bearing-half_window),PAN_MIN);
-            sweep_max=fminf((target_bearing+half_window),PAN_MAX);
+            sweep_min=fmaxf((low_bearing-half_window),PAN_MIN);
+            sweep_max=fminf((high_bearing+half_window),PAN_MAX);
           if(spotted&&(!reversed)){
             pan_step=-pan_step;
           }
