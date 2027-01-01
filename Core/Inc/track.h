@@ -28,6 +28,8 @@ uint8_t look_history;
 
 uint32_t seen_at_ms;
 
+uint32_t first_seen_ms;
+
 uint8_t look_count;
 
 uint8_t miss_count;

@@ -11,11 +11,13 @@
 #define PERSON_MAX_WIDTH_CM 80
 #define CONFIRM_GATE_CM 115
 #define CONFIRM_MIN_MOVE_CM 25
+#define CONFIRM_STATUE_S 5
 #define TRACK_MAX_MISSES 3
 #define TRACK_GATE_BASE_CM 40
 #define TRACK_GATE_GROWTH_CM_S 25
 #define MATCH_MIN_WIDTH_CM 10
 #define MATCH_MAX_WIDTH_CM 110
+
 
 #define HISTORY_MASK 0x0F  /* keep the 4 newest looks (bits 0-3) */
 
@@ -74,6 +76,7 @@ track_t track_update(detection_t detection_array[],uint8_t sus_objects){
                 target.position.y=point.y;
 
                 target.seen_at_ms=detection_array[i].time_stamp_ms;
+                target.first_seen_ms=detection_array[i].time_stamp_ms;
 
                 target.look_history=0;
                 target.look_count=0;
@@ -148,7 +151,7 @@ track_t track_update(detection_t detection_array[],uint8_t sus_objects){
         target.target_state=STATE_TRACKING;
         target.miss_count=0;
     }
-    else if(count_hits()>=3){
+    else if(count_hits()>=3 && ((target.seen_at_ms-target.first_seen_ms)/1000.0f)>=CONFIRM_STATUE_S){
         target.target_state=STATE_SURVEY;
         rejected_spot.x=target.position.x;
         rejected_spot.y=target.position.y;
