@@ -26,12 +26,14 @@
    being outvoted. 3 is the smallest count that protects you. */
 #define BASELINE_SWEEPS 3
 
-/* How much closer than normal a reading must be to count as "something
-   there". Measured: below 15 the sensor's own wobble trips it, above 65
-   a person gets missed. 40 is the middle of that band. */
-#define MIN_DROP_CM 40
+/* How much closer than normal counts as "something there". Below 15 the
+   sensor's own wobble trips it. Was 40: missed a person standing in a
+   corner, where they stick out only 26-39 cm (straight_test2). */
+#define MIN_DROP_CM 30
 
-/* Fewest readings in a row before a run is believed. Shorter = glitch. */
+/* Fewest readings in a row before a run is believed. Was 3: missed a person
+   at the edge of the sweep. 2-reading glitches are too narrow for the
+   tracker's width rule, so they don't start a track (under ~2.8 m). */
 #define MIN_RUN_LENGTH 2
 
 /* ---- Calibration memory ------------------------------------------------ */
@@ -148,8 +150,8 @@ bool detect_feed(uint16_t bearing, uint16_t distance,uint32_t time_ms) {
 
   } else {
     /* Watching: is this reading a lot closer than the empty room?
-       (Written as "distance + 40 < baseline" rather than "distance 
-       baseline - 40", because both are unsigned: a baseline under 40
+       (Written as "distance + 30 < baseline" rather than "distance 
+       baseline - 30", because both are unsigned: a baseline under 30
        would wrap around to a huge number.) */
     if (distance + MIN_DROP_CM < baseline[slot]) {
       /* Close: the run grows. */
