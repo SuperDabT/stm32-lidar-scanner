@@ -32,7 +32,7 @@
 #define MIN_DROP_CM 40
 
 /* Fewest readings in a row before a run is believed. Shorter = glitch. */
-#define MIN_RUN_LENGTH 3
+#define MIN_RUN_LENGTH 2
 
 /* ---- Calibration memory ------------------------------------------------ */
 
