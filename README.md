@@ -16,12 +16,13 @@ Measured on the board, one person in a real room. Each run is a recording in `ca
 
 | Test | Result | Recording |
 |---|---|---|
-| Hold a person who walks, then stands still | 75 s in one lock, no drops until they left | `window_test2` |
-| Person freezes right after being spotted | Treated as furniture after 5.4 s, locked 2.4 s after being spotted again on the move | `statue_test` |
-| Empty room after calibration | No false detections in about 45 s | `window_test2`, `statue_test` |
+| Follow someone pacing side to side for 70 s, then standing for 30 s | 107 s in one lock, **0 of 132 looks missed** while walking | `react_test` |
+| Follow someone walking a 2 m line and stopping in a corner | 76 s in one lock, 3 of 192 looks missed, never lost | `corner_test` |
+| Person freezes right after being spotted | Treated as furniture after 5.4 s, locked again once they moved | `statue_test` |
+| Empty room | No false detections in about 95 s | `corner_test` |
 | Up-sweep and down-sweep bearings disagree | Gap cut from 3.0° and 2.7° (two runs) to 0.8°, below the 2° step | `bearing_run1`, `bearing_run2`, `bearing_fixed` |
 
-The newest change, aiming the scan window where the person is heading, has only run in simulation so far. Those numbers are in [Following a walker](#following-a-walker).
+How it got there, and what each fix changed, is in [Following a walker](#following-a-walker).
 
 ## Status
 
@@ -31,8 +32,7 @@ The newest change, aiming the scan window where the person is heading, has only 
 | Overheat guard for the sensor | Working |
 | Person detection, with width in centimetres | Working |
 | Tracker: survey, confirm, track | Working |
-| Scan window that follows the person | Working |
-| Early turn-back while tracking, predicted window | Simulated, board test next |
+| Scan window that follows the person and predicts where they're heading | Working |
 | Kalman filter | Planned |
 | PID head control | Written and tested off the board, not connected |
 | UART commands: recalibrate, point at a bearing, status | Planned |
@@ -258,7 +258,7 @@ Detection lives in `detect.c` and has two phases.
 
 **Calibrating.** Scanning starts right after reset and the room must be empty, so stay out of view for about 13 seconds. Three sweeps are recorded, and the median of the three readings at each angle becomes the baseline — the "before photo" of the room. Three because the median of an even count averages the middle two, so one bad reading blends in instead of being outvoted; three is the smallest count that protects you.
 
-**Watching.** Each new reading is compared to the baseline at its angle. A reading at least 40 cm closer than the empty room is "something there." Consecutive readings like that form a run; a run of at least three is a candidate. Each candidate reports:
+**Watching.** Each new reading is compared to the baseline at its angle. A reading more than 30 cm closer than the empty room is "something there." Consecutive readings like that form a run; a run of at least two is a candidate. Each candidate reports:
 
 - **bearing** — the midpoint of the run's first and last angle
 - **distance** — the run's *closest* reading, not its average. The readings at the edges of a person are the beam half on them and half on the wall behind, and averaging drags the answer toward the wall. At the 15° test spot the run reads 229, 203, 170, 170, 170, 172, 174. The average is 184 cm, which nothing in the room is; the minimum is 170, where the person stood.
@@ -270,11 +270,11 @@ w = n \cdot d_\text{min} \cdot \theta_\text{step} \qquad \theta_\text{step} = 2^
 
 - **time** — the middle of the run, so the tracker knows when the person was there, not when the sweep ended.
 
-Width uses the closest distance because the two end readings are often half person, half wall. It's also only trustworthy for someone standing still: a person walking against the sweep crosses the beam faster and looks narrower. Standing still reads 46–57 cm in the latest recordings; the same person walking has read as little as 12.
+Width uses the closest distance because the two end readings are often half person, half wall. It's only trustworthy for someone standing still in the open, who reads 40–57 cm. Walking against the sweep makes a person look narrower, down to 12 cm. So does standing at the edge of the sweep or close to a wall, where part of them isn't counted: 20–30 cm in a corner.
 
 Because readings are evenly spaced 2° apart, the average of every bearing in a run equals the average of just the first and last. So a run is tracked as six numbers (first and last bearing, first and last time, closest distance, count) rather than a buffer of readings, and there's no overflow case to handle.
 
-The 40 cm threshold was measured, not chosen, by sweeping it against recorded captures (an empty room, and a person standing at two known bearings):
+The threshold came from sweeping it against recorded captures (an empty room, and a person standing at two known bearings), with runs of three:
 
 | Threshold | Empty room: false alarms | Person at 15° found | Person at 95° found |
 |---|---|---|---|
@@ -285,7 +285,9 @@ The 40 cm threshold was measured, not chosen, by sweeping it against recorded ca
 | 70 cm | 0 | 26/26 | 1/24 |
 | 80 cm | 0 | 14/26 | 1/24 |
 
-Below 15 cm the sensor's own wobble (about 3 cm on a still wall) trips it. Above 65 cm the weaker signal is missed: at 95° the person stood 65 cm in front of the wall. 40 cm sits in the middle of the band, with room on both sides.
+Below 15 cm the sensor's own wobble (about 3 cm on a still wall) trips it. Above 65 cm the weaker signal is missed: at 95° the person stood 65 cm in front of the wall. The first choice was 40, the middle of the band. It later turned out to miss a person standing in a corner, where the walls are so close behind them that they stick out by only 26–39 cm. At 30 they're seen, and the empty room stays clean.
+
+**Two readings are enough** because the tracker has its own filter. Two-reading glitches do happen, a few times in three minutes of empty room, but at room distance they're about 12 cm wide and a new target has to be at least 20.
 
 **Why it reports candidates instead of picking one.** A single sweep can't tell a person from a chair someone moved since calibration — same width, both standing still. What separates them is movement over several sweeps, and detection has no memory between sweeps. So it hands back every candidate (up to four) and leaves the choice to the tracker. Candidates beyond four are counted rather than silently lost.
 
@@ -336,7 +338,7 @@ Detection says what's in the room right now. `track.c` adds the memory: is this 
 
 While confirming there's no reliable velocity yet, so it's a fixed 115 cm around the last position.
 
-Width is strict (20–80 cm) only for a new target. A known one matches at 10–110 cm, because walking distorts it.
+Width is strict (20–80 cm) only for a new target. A known one matches at 10–110 cm, because walking, walls and the edge of the sweep all distort it.
 
 #### Why not sweep the whole room?
 
@@ -346,11 +348,11 @@ A full sweep takes about 4 s. In an early test a slow walker crossed the room ev
 \frac{4.55\ \text{s}}{6.2\ \text{s}} \approx 0.73 \ \text{of a crossing between two looks}
 ```
 
-Seen less than twice per crossing, a person seems to jump around. Scanning only near the target brings a look down to about 0.8 s.
+Seen less than twice per crossing, a person seems to jump around. Scanning only near the target, and turning back as soon as they're seen, brings a look down to about half a second.
 
 #### Following a walker
 
-The window went through four versions, each fixing what the last recording or simulation showed:
+Each version fixed what the last recording showed:
 
 1. **±15° around the last sighting.** Followed well, but lost the person twice as they walked out of it, and took 11 s to lock again each time (`window_test1`).
 2. **Wider after every miss:** 15°, 30°, 45°. No drops in 75 s (`window_test2`). But in `statue_test` it still missed twice in a row five times in a minute, one short of losing the person each time.
@@ -361,26 +363,52 @@ The window went through four versions, each fixing what the last recording or si
 \vec{p}_\text{predicted} = \vec{p} + \vec{v}\,\Delta t
 ```
 
-Versions 3 and 4 came out of those five double misses: the window was centred on where the person had been, and they were already walking out of it. Both are simulated but not yet tested on the board. The simulation runs the real firmware source on a PC against a simple made-up room with someone walking back and forth. Share of time spent tracking, 20 runs each:
+Versions 3 and 4 came out of those five double misses: the window was centred on where the person had been, and they were already walking out of it. On the same kind of walk, pacing side to side:
 
-| Walk | Speed | Version 2 | Version 4 |
+| | Version 2 (`statue_test`) | Version 4 (`react_test`) |
+|---|---|---|
+| Looks missed while walking | 14 of 53 | **0 of 132** |
+| Time per look | 1.1 s | **0.5 s** |
+
+**Then a harder walk broke it.** Walking a straight 2 m line, from the edge of the sweep into a corner of the room, missed 53 looks. But in most of them the person *was* there, and the detector threw the readings away. Two numbers fixed it, tested on the same walk each time:
+
+| | Looks missed | Times lost | Recording |
 |---|---|---|---|
-| 1.6 m back and forth | 40 cm/s | 74% | **90%** |
-| | 60 cm/s | 73% | **75%** |
-| | 80 cm/s | 33% | **36%** |
-| 3 m back and forth | 40 cm/s | 25% | **91%** |
-| | 60 cm/s | 38% | **68%** |
-| | 80 cm/s | 23% | **61%** |
+| Before | 53 of 141 | 5 | `straight_test` |
+| A run needs 2 readings, not 3 | 15 of 204 | 2 | `straight_test2` |
+| Threshold 30 cm, not 40 | **6 of 195** | **1** | `corner_test` |
+
+In the last run, 3 of the 6 misses and the one loss are just the person leaving.
+
+- **At the edge of the sweep** the head has to turn around, so it often gets only two readings on someone standing there. 38 of the 53 misses had exactly two.
+- **In the corner** the walls were so close behind the person that they stuck out by only 26–39 cm, less than the old threshold.
+
+<details>
+<summary>The same versions compared in simulation</summary>
+
+The real firmware source, running on a PC against a simple made-up room with someone walking back and forth. Share of time spent tracking, 20 runs each. The last column adds the two detector fixes:
+
+| Walk | Speed | Version 2 | Version 4 | Current |
+|---|---|---|---|---|
+| 1.6 m back and forth | 40 cm/s | 74% | 90% | 90% |
+| | 60 cm/s | 73% | 75% | 80% |
+| | 80 cm/s | 33% | 36% | 29% |
+| 3 m back and forth | 40 cm/s | 25% | 91% | 91% |
+| | 60 cm/s | 38% | 68% | 92% |
+| | 80 cm/s | 23% | 61% | 73% |
 
 Good for comparing versions, not for predicting real performance: the simulated servos are perfect and the person is a cylinder.
+
+</details>
 
 ### Known limits
 
 - **The room must be empty at power-up.** Anyone in view becomes part of the baseline.
 - **One person at a time.** A second person is ignored or can be mistaken for the first.
 - **One remembered piece of furniture.** With two moved chairs, rejecting one forgets the other, and the head keeps going back to check both.
-- **Freezing right after being spotted** looks like furniture, until the person moves about 25 cm away.
-- **Fast walkers** (about 80 cm/s in simulation) often don't get locked at all.
+- **Standing still from the moment they're spotted.** Someone who doesn't move 25 cm in the first 5 seconds is treated as furniture, until they do. Once they're tracked, they can stand still as long as they like.
+- **Fast walkers** haven't been tested on the board. Recordings so far are at about 40 cm/s. In simulation 60 cm/s works well, but at 80 cm/s it can take long to lock, or never lock on a short back-and-forth walk.
+- **Everything was measured in one room.** Beyond about 2.8 m, a two-reading glitch is wide enough to pass the 20 cm filter, so a bigger room may need it raised.
 
 ### Telemetry and display
 
